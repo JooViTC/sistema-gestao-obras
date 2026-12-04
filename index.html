@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Sistema de Gestão de Obras — Gêmeo Digital & Controle BIM 4D/5D</title>
 
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=y9L_2OEOpetpZ7hh-wYl5iDyf6nweNNgSpF4JY63roEvXY2Cr23Vf_Mv6c7RN5VugbF3y9E3UuSNgrttgLT-DlyU0EpMDJaxPaTKeEgxm3G9OFqbr584r_O1mJEDLXaEAEYoewkKSa8GTx6be04M5V24sg0Ga4ns-CeggS0glRGiNh-vGEmlK00dsXPaAkDuvu3jo_7yfkaNlmxgZE2I65kDFmKM_qZ1uWix6cV8vp6d23fa6NPB7xMv_SwBWTRFSRVGs0dYdx9hvG2EHT70fTmaU7dTdNpTwZ62qa_5c6zIZaGUViLz28Ck6MnluNOo" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=N2jO4ygj2wD4QWyqCrFmw_xhyDSs_IG5u6LV5XwNAZ1PjLG8lBEA2fHQA7ityjDsHwGZ7TcWTRyISnhWX6OyjFN_Z-P9cqj0J3yU2A2LullB8EW6eafszgv7Rij-AZqBjzgVM_XLjXyz0yTZTe7ruIkW3OSbsET0fwSQykUhuLCOFt5RoLEJgB6t43ECxjtxAjvYoHRmxxeNMe7XaSbsztoc5guHSkSF-SWG7pKg1CCW6fpTPW3zQnJlRZcQbc5ggnJUg4WnmL2sxW6f2ktx7n6dhXsK8At9Q9QZL8p45F0y8nTuOdGA3nHVr2q6QL2K" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 
   <!-- Motor OpenBIM Real no Navegador (Three.js + web-ifc via esm.sh) -->
@@ -137,9 +137,22 @@
         </button>
       </div>
 
+      <!-- Opção para restaurar direto do GitHub Gist no Celular / Novo Dispositivo -->
+      <div id="restore-from-gist-box" class="hidden p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/30 space-y-2.5 text-xs">
+        <div class="font-semibold text-sky-300">Restaurar Cofre Criptografado do GitHub Gist</div>
+        <p class="text-[11px] text-[#b8b0aa]">
+          Digite a <strong>Senha Mestra</strong> do computador acima e informe o <strong>Token (escopo gist)</strong> e o <strong>ID do Gist</strong> para baixar suas obras, RDOs, BMs e modelos IFC no celular.
+        </p>
+        <input id="lock-gh-token" type="password" placeholder="GitHub Token (ghp_...)" class="w-full bg-[#131110] border border-white/15 rounded-xl px-3 py-2 font-mono text-[11px] text-white" />
+        <input id="lock-gh-gist-id" type="text" placeholder="ID do Gist Secreto" class="w-full bg-[#131110] border border-white/15 rounded-xl px-3 py-2 font-mono text-[11px] text-white" />
+        <button id="btn-restore-gist-now" type="button" class="w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">
+          ↓ Baixar e Desbloquear do GitHub Gist
+        </button>
+      </div>
+
       <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[10.5px] text-[#9c948e]">
-        <span>Zero-Knowledge • GitHub Sync</span>
-        <button id="btn-reset-vault-danger" class="text-[#9c948e] hover:text-[#f28b8b] underline">Redefinir cofre local</button>
+        <button id="btn-toggle-restore-gist" type="button" class="text-sky-300 hover:underline font-medium">Já tenho cofre no GitHub (Celular/PC)</button>
+        <button id="btn-reset-vault-danger" type="button" class="text-[#9c948e] hover:text-[#f28b8b] underline">Redefinir cofre local</button>
       </div>
     </div>
   </div>
@@ -1337,6 +1350,35 @@
       }
     }
 
+    document.getElementById('btn-toggle-restore-gist').addEventListener('click', () => {
+      document.getElementById('restore-from-gist-box').classList.toggle('hidden');
+    });
+
+    document.getElementById('btn-restore-gist-now').addEventListener('click', async () => {
+      const pwd = document.getElementById('master-password-input').value;
+      const tokenVal = document.getElementById('lock-gh-token').value.trim();
+      const gistVal = document.getElementById('lock-gh-gist-id').value.trim();
+      const errEl = document.getElementById('lock-error-msg');
+      errEl.classList.add('hidden');
+
+      if (!pwd || pwd.length < 6) {
+        errEl.textContent = 'Digite primeiro a Senha Mestra do seu cofre acima.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!tokenVal || !gistVal) {
+        errEl.textContent = 'Informe o GitHub Token e o ID do Gist para baixar os dados.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      MASTER_PASSWORD = pwd;
+      ghToken = tokenVal;
+      ghGistId = gistVal;
+      document.getElementById('vault-lock-screen').classList.add('hidden');
+      await pullFromCloud(false);
+    });
+
     document.getElementById('btn-unlock-vault').addEventListener('click', handleUnlockAttempt);
     document.getElementById('master-password-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleUnlockAttempt(); });
     document.getElementById('master-password-confirm').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleUnlockAttempt(); });
@@ -1384,7 +1426,17 @@
       if (!ghToken || !MASTER_PASSWORD) return;
       const feedback = document.getElementById('sync-feedback');
       try {
-        const encryptedVault = await encryptPayload({ updatedAt: Date.now(), projects: PROJECTS }, MASTER_PASSWORD);
+        const serializedIfcs = {};
+        for (const projId of Object.keys(PROJECTS)) {
+          const entries = await loadProjectIfcsFromIndexedDB(projId);
+          if (entries.length > 0) {
+            serializedIfcs[projId] = entries.map((en) => ({
+              fileName: en.fileName,
+              base64: bufToBase64(en.buffer)
+            }));
+          }
+        }
+        const encryptedVault = await encryptPayload({ updatedAt: Date.now(), projects: PROJECTS, ifcFiles: serializedIfcs }, MASTER_PASSWORD);
         const res = await fetch(ghGistId ? `https://api.github.com/gists/${ghGistId}` : 'https://api.github.com/gists', {
           method: ghGistId ? 'PATCH' : 'POST',
           headers: { 'Authorization': `Bearer ${ghToken}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
@@ -1429,11 +1481,28 @@
         if (decrypted && decrypted.projects) {
           PROJECTS = decrypted.projects;
           if (!PROJECTS[currentProjectKey]) currentProjectKey = Object.keys(PROJECTS)[0] || null;
+
+          if (decrypted.ifcFiles) {
+            for (const [projId, list] of Object.entries(decrypted.ifcFiles)) {
+              IFC_FILES_MEMORY[projId] = list.map((item) => ({
+                fileName: item.fileName,
+                buffer: base64ToBuf(item.base64)
+              }));
+              await saveProjectIfcsToIndexedDB(projId);
+            }
+          }
+
           const localEnc = await encryptPayload(PROJECTS, MASTER_PASSWORD);
           localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(localEnc));
+          await saveGhConfigEncrypted();
           renderAll();
+
+          if (currentProjectKey && (IFC_FILES_MEMORY[currentProjectKey] || []).length > 0) {
+            await loadFederatedIfcModels(currentProjectKey);
+          }
+
           if (!silent) {
-            feedback.textContent = '✓ Obras baixadas e descriptografadas com sucesso!';
+            feedback.textContent = '✓ Obras, RDOs, BMs e modelos IFC restaurados com sucesso!';
             feedback.classList.remove('hidden');
           }
         }
